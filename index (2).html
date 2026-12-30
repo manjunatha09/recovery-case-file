@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>Recovery Case File</title>
+<meta name="claude:search" content="Student prototype of a loan recovery compliance dashboard using made-up data. Review case evidence and call logs, import CSV, teach a small language classifier, compare agencies and keep a tamper-evident review log.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: header, tab bar, one view at a time; case view is list + open file */
+:root{--bg:#f3f5f4;--card:#fff;--fg:#16211f;--mute:#55655f;--line:#d5ddda;--accent:#0b6e63;--on:#fff;--ok:#1d7a3a;--warn:#8a5a00;--bad:#b3261e;--sans:Inter,system-ui,sans-serif;--head:'Space Grotesk',var(--sans)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101615;--card:#18211f;--fg:#e5ecea;--mute:#9db0aa;--line:#2d3a37;--accent:#55c4b5;--on:#06201c;--ok:#6fd08c;--warn:#e8b355;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101615;--card:#18211f;--fg:#e5ecea;--mute:#9db0aa;--line:#2d3a37;--accent:#55c4b5;--on:#06201c;--ok:#6fd08c;--warn:#e8b355;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans)}
+.wrap{max-width:1080px;margin:auto;padding-block:22px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.25}h1{font-size:28px}h2{font-size:19px}h3{font-size:15px;margin:20px 0 6px}
+p{margin:6px 0}.mute{color:var(--mute);font-size:13px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0;border-bottom:1px solid var(--line);padding-bottom:10px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 10px;max-width:100%}
+button{cursor:pointer}textarea{width:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav button[aria-pressed="true"],.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.grid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:720px){.grid,.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0;margin-bottom:16px}
+.stats{display:flex;flex-wrap:wrap;gap:28px}.stats b{display:block;font:700 28px var(--head)}
+.case{display:block;width:100%;text-align:left;padding:10px 12px;margin-bottom:8px}.case[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.row>div:first-child{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.form label{display:flex;flex-direction:column;font-size:13px;color:var(--mute)}.form label.check{flex-direction:row;gap:6px;align-items:center}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--bad)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}
+.word{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Recovery Case File</h1>
+<p class="mute">Student concept prototype with made-up data, checked as of 15 January 2027 for a non-microfinance NBFC. It covers only some rules and is not legal advice. Do not enter real borrower data.</p>
+<nav id="nav" aria-label="Views"></nav>
+<main id="view"></main>
+</div>
+<script>
+/* ===== 1. Language model: multinomial Naive Bayes ===== */
+const THREAT=["pay now or we will come to your house","we will tell your family about your debt","your neighbours will know you are a cheat","we will inform your office and you will lose your job","you will regret this if you do not pay","we know where your children study","i will send men to your home tonight","you are a fraud and a thief","we will put your photo on social media","police will arrest you today if you do not pay","we will shame you in front of everyone","do not make us do something bad","we will keep calling your relatives until you pay","you useless person pay the money","your boss will hear about this today","we will take your things by force","paisa do warna ghar aa jayenge","sabko bata denge tum chor ho","aaj pay nahi kiya to police uthayegi","tumhare office mein aakar tamasha karenge"];
+const OK=["this is a reminder that your emi is due","your payment of this month is overdue","you can pay online using the link we sent","would you like to discuss a repayment plan","this call is recorded for quality and compliance","please let us know a convenient time to call","thank you for making the payment today","you may contact our grievance officer for any complaint","can you tell us when you plan to pay","we have sent your receipt by message","your account shows one pending instalment","is this a good time to talk about your loan","we can help you with a new due date","please check your bank balance before the debit date","the notice with agency details has been shared","have a good day and thank you for your time","if you do not pay on time a late fee will apply","we will send the receipt today","aapki emi due hai kripya bhugtan karein","aap kab payment kar sakte hain","yeh call record ki ja rahi hai","dhanyavaad aapka payment mil gaya"];
+const TEST=[["pay today or your family will suffer",1],["we will tell your neighbours you are a cheat",1],["men will come to your office tonight",1],["you will lose your job if you do not pay",1],["we know your home and your children",1],["our agent will teach you a lesson",1],["warna sabko bata denge",1],["your instalment is due this week",0],["would a new repayment date help you",0],["this call is recorded",0],["please use the link to pay online",0],["a receipt will reach you today",0],["a late fee applies after the due date",0],["kripya apna payment karein",0]];
+const words=s=>String(s).toLowerCase().match(/[a-z]+/g)||[];
+let taught=[];            /* corrections from the reviewer: [text, isThreat] */
+let model;
+function train(){const m={v:new Set(),c:[{},{}],n:[0,0]};
+ const add=(s,i)=>words(s).forEach(w=>{m.v.add(w);m.c[i][w]=(m.c[i][w]||0)+1;m.n[i]++});
+ THREAT.forEach(s=>add(s,0));OK.forEach(s=>add(s,1));taught.forEach(([s,y])=>add(s,y?0:1));model=m}
+const weight=w=>Math.log(((model.c[0][w]||0)+1)/(model.n[0]+model.v.size))-Math.log(((model.c[1][w]||0)+1)/(model.n[1]+model.v.size));
+function pThreat(s){const k=words(s).filter(w=>model.v.has(w));if(!k.length)return null;return 1/(1+Math.exp(-k.reduce((t,w)=>t+weight(w),0)))}
+const isThreat=s=>{const p=pThreat(s);return p!==null&&p>0.6};
+function metrics(){let tp=0,fp=0,fn=0,tn=0;TEST.forEach(([s,y])=>{const g=isThreat(s);if(g&&y)tp++;else if(g)fp++;else if(y)fn++;else tn++});return{tp,fp,fn,tn,precision:tp/(tp+fp||1),recall:tp/(tp+fn||1)}}
+
+/* ===== 2. Rules ===== */
+const DOCS=[["agreement","Signed loan agreement","Case evidence"],["mandate","eNACH mandate","Case evidence"],["agency","Recovery agency contract","Case evidence"],["undertaking","Agency code of conduct undertaking","Para 100J"],["listed","Agency published on lender website","Para 100K"],["notice","Agency notice to borrower before first visit","Para 100L"],["grievance","Grievance officer details sent","Para 100AA"],["cert","Agent's recovery certificate (IIBF)","Para 100I"]];
+function check(c){const f=[];const add=(sev,text,ref,id)=>f.push({sev,text,ref,id:c.id+"|"+id});
+ DOCS.forEach(([k,label,ref])=>{if(c.docs[k])return;
+  if(k!=="cert")add("warn","Missing: "+label,ref,k);
+  else if(c.agent==="existing")add("warn","Certificate pending. Engaged before 2027, so due by 31 December 2027",ref,k);
+  else add("bad","Newly engaged agent has no certificate",ref,k)});
+ c.calls.forEach((x,i)=>{const at="Call at "+x.time+": ",id="call"+i;
+  if((x.time<"08:00"||x.time>"19:00")&&!x.requested)add("bad",at+"outside 08:00 to 19:00 without a borrower request","Para 100Y(4)",id+"time");
+  if(x.to!=="Borrower"&&x.to!=="Guarantor")add("bad",at+"dues discussed with a "+x.to.toLowerCase(),"Para 100Y(1)",id+"who");
+  if(!x.recorded)add("bad",at+"not recorded","Para 100P",id+"rec");
+  if(!x.told)add("bad",at+"person not told about recording","Para 100P",id+"told");
+  if(isThreat(x.said))add("bad",at+"language may be threatening. Needs human review","AI suggestion",id+"ai")});
+ if(c.sensitive&&c.calls.length)add("warn","Borrower marked as facing bereavement, medical or family event. Contact should be avoided","Para 100Y(6)","sensitive");
+ return f}
+const status=f=>f.some(x=>x.sev==="bad")?["bad","✕ Possible breach"]:f.length?["warn","! Needs evidence"]:["ok","✓ Complete"];
+/* risk score: 25 per possible breach, 8 per gap, capped at 100 */
+const risk=f=>Math.min(100,f.reduce((t,x)=>t+(x.sev==="bad"?25:8),0));
+
+/* ===== 3. Data ===== */
+const call=(time,to,recorded,told,said)=>({time,to,recorded,told,said,requested:false});
+const good="This call is recorded. Your EMI is overdue, can you tell us when you plan to pay";
+const full=()=>({agreement:1,mandate:1,agency:1,undertaking:1,listed:1,notice:1,grievance:1,cert:1});
+const mk=(id,name,agency,agent,docs,calls,sensitive)=>({id,name,agency,agent,docs,calls,sensitive:!!sensitive});
+const seed=()=>[
+ mk("LN-1001","Borrower A","Agency North","existing",full(),[call("10:15","Borrower",true,true,good)]),
+ mk("LN-1002","Borrower B","Agency North","existing",{...full(),cert:0},[call("16:40","Borrower",true,true,good)]),
+ mk("LN-1003","Borrower C","Agency South","new",{...full(),notice:0,grievance:0},[call("11:05","Borrower",true,true,"Would you like to discuss a repayment plan")]),
+ mk("LN-1004","Borrower D","Agency East","new",full(),[call("20:30","Borrower",true,true,good),call("09:10","Neighbour",true,false,"We will tell your family and your boss about your debt")]),
+ mk("LN-1005","Borrower E","Agency East","new",{...full(),cert:0},[call("12:00","Guarantor",false,false,"Can you tell us when the borrower plans to pay")]),
+ mk("LN-1006","Borrower F","Agency South","existing",full(),[call("14:20","Borrower",true,true,"Yeh call record ki ja rahi hai aapki emi due hai")],true),
+ mk("LN-1007","Borrower G","Agency North","new",{...full(),mandate:0},[call("18:55","Borrower",true,true,"We can help you with a new due date")])];
+let S={cases:seed(),reviews:{},log:[],taught:[]};
+
+/* CSV: case_id,time,contacted,recorded,told,"what was said" */
+function parseCSV(text){const out=[],bad=[];text.trim().split(/\r?\n/).forEach((line,i)=>{if(!line.trim()||/^case_id/i.test(line))return;
+ const m=line.match(/^\s*([^,]+),\s*(\d{1,2}:\d{2}),\s*(Borrower|Guarantor|Neighbour|Relative|Employer),\s*(yes|no),\s*(yes|no),\s*"?(.*?)"?\s*$/i);
+ if(!m){bad.push(i+1);return}const[h,min]=m[2].split(":").map(Number);if(h>23||min>59){bad.push(i+1);return}
+ const cap=s=>s[0].toUpperCase()+s.slice(1).toLowerCase();
+ out.push({id:m[1].trim().toUpperCase(),line:i+1,call:{...call(m[2].padStart(5,"0"),cap(m[3]),/yes/i.test(m[4]),/yes/i.test(m[5]),m[6])}})});return{out,bad}}
+
+/* ===== 4. Screen ===== */
+if(typeof document!=="undefined"){
+const KEY="recovery-case-file-v2";
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.cases)S=v}catch(e){}
+taught=S.taught;train();
+let tab="Overview",cur=0,query="",filter="all",notice="";
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+function el(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});e.append(...kids.flat().filter(k=>k!==null&&k!==undefined&&k!==false));return e}
+const btn=(t,fn,cls)=>el("button",{type:"button",textContent:t,onclick:fn,className:cls||""});
+const panel=(...k)=>el("div",{className:"panel"},...k);
+const h2=t=>el("h2",{textContent:t}),h3=t=>el("h3",{textContent:t}),p=(t,c)=>el("p",{textContent:t,className:c||""});
+const row=(main,sub,cls,...actions)=>el("div",{className:"row"},el("div",null,el("div",{textContent:main,className:cls||""}),el("div",{textContent:sub,className:"mute"})),...actions);
+const field=(label,input)=>el("label",null,label,input);
+const tick=(label,input)=>el("label",{className:"check"},input,label);
+const select=(opts,val,id)=>{const s=el("select",{id},opts.map(o=>el("option",{textContent:o,value:o})));if(val)s.value=val;return s};
+function table(headers,rows){return el("div",{className:"scroll"},el("table",null,el("tr",null,headers.map(h=>el("th",{textContent:h}))),rows.map(r=>el("tr",null,r.map(v=>el("td",{textContent:v}))))))}
+
+/* audit log: every entry stores the hash of the one before it */
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+let chain=Promise.resolve();
+function record(action){chain=chain.then(async()=>{const prev=S.log.length?S.log[S.log.length-1].hash:"start",time=new Date().toISOString();S.log.push({time,action,prev,hash:await sha(prev+time+action)});save();if(tab==="Audit log")render()}).catch(()=>{})}
+async function verify(){let prev="start";for(let i=0;i<S.log.length;i++){const e=S.log[i];if(e.prev!==prev||e.hash!==await sha(prev+e.time+e.action))return i+1;prev=e.hash}return 0}
+const changed=a=>{record(a);save();render()};
+
+const views={
+Overview(){const all=S.cases.map((c,i)=>({c,i,f:check(c)}));const n={ok:0,warn:0,bad:0};all.forEach(a=>n[status(a.f)[0]]++);
+ const counts={};all.forEach(a=>a.f.forEach(x=>{const k=x.ref;counts[k]=(counts[k]||0)+1}));const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5),max=top.length?top[0][1]:1;
+ const stat=(v,l,c)=>el("div",null,el("b",{textContent:v,className:c}),l);
+ return[panel(el("div",{className:"stats"},stat(S.cases.length,"cases",""),stat(n.ok,"complete","ok"),stat(n.warn,"need evidence","warn"),stat(n.bad,"possible breach","bad"))),
+ el("div",{className:"two"},
+  panel(h2("Fix these first"),all.filter(a=>a.f.length).sort((a,b)=>risk(b.f)-risk(a.f)).slice(0,5).map(a=>row(a.c.id+" · "+a.c.name,"Risk "+risk(a.f)+"/100 · "+a.f.length+(a.f.length===1?" flag":" flags"),status(a.f)[0],btn("Open",()=>{cur=a.i;tab="Cases";query="";filter="all";render()})))),
+  panel(h2("Most common gaps"),top.map(([k,v])=>el("div",{className:"row"},el("div",null,k+" · "+v,el("div",{className:"bar"},el("i",{style:"width:"+v/max*100+"%"})))))))]},
+Cases(){
+ const search=el("input",{id:"q",placeholder:"Search ID, name or agency",value:query});search.oninput=()=>{query=search.value;draw()};
+ const fil=select(["all","Possible breach","Needs evidence","Complete"],filter,"flt");fil.onchange=()=>{filter=fil.value;draw()};
+ const list=el("div"),file=el("div",{className:"panel"});
+ function draw(){const shown=S.cases.map((c,i)=>({c,i,f:check(c)})).filter(a=>(a.c.id+a.c.name+a.c.agency).toLowerCase().includes(query.toLowerCase())&&(filter==="all"||status(a.f)[1].includes(filter)));
+  if(shown.length&&!shown.some(a=>a.i===cur))cur=shown[0].i;
+  list.replaceChildren(...shown.map(a=>{const b=btn("",()=>{cur=a.i;draw()},"case");b.setAttribute("aria-pressed",a.i===cur);b.append(el("strong",{textContent:a.c.id+" · "+a.c.name}),el("div",{textContent:status(a.f)[1]+" · risk "+risk(a.f),className:status(a.f)[0]}));return b}));
+  if(!shown.length){list.append(p("No cases match. Clear the search or filter.","mute"));file.replaceChildren(p("No case selected."));return}
+  file.replaceChildren(...caseFile(S.cases[cur]).filter(Boolean))}
+ draw();
+ const id=el("input",{id:"nid",placeholder:"LN-2001",size:9}),name=el("input",{id:"nname",placeholder:"Borrower H",size:14}),ag=select(["Agency North","Agency South","Agency East"],null,"nag"),type=select(["new","existing"],null,"ntype");
+ const addCase=btn("Add case",()=>{const v=id.value.trim().toUpperCase();if(!v||!name.value.trim()||S.cases.some(c=>c.id===v)){msg.textContent="Enter a new case ID and a made-up name.";return}
+  S.cases.push(mk(v,name.value.trim(),ag.value,type.value,{},[]));cur=S.cases.length-1;query="";filter="all";changed("Added case "+v)},"primary");
+ const msg=p("","bad");
+ return[el("div",{className:"form",style:"margin-bottom:12px"},search,fil),el("div",{className:"grid"},list,file),panel(h2("Add a case"),el("div",{className:"form"},field("Case ID",id),field("Name",name),field("Agency",ag),field("Agent engaged",type),addCase),msg)]},
+"Import calls"(){
+ const area=el("textarea",{id:"csv",rows:6,value:'case_id,time,contacted,recorded,told,said\nLN-1001,19:45,Borrower,yes,yes,"Please let us know a convenient time to call"\nLN-1002,11:00,Relative,no,no,"Pay now or we will come to your house"'});
+ const file=el("input",{type:"file",accept:".csv",id:"file"});file.onchange=async()=>{if(file.files[0])area.value=await file.files[0].text()};
+ const go=btn("Check and import",()=>{const{out,bad}=parseCSV(area.value);let n=0;const unknown=[];out.forEach(r=>{const c=S.cases.find(c=>c.id===r.id);if(c){c.calls.push(r.call);n++}else unknown.push(r.id)});
+  notice="Imported "+n+" calls."+(unknown.length?" Unknown case IDs: "+unknown.join(", ")+".":"")+(bad.length?" Could not read lines: "+bad.join(", ")+".":"");changed("Imported "+n+" calls from CSV")},"primary");
+ return[panel(h2("Import a call log"),p("Columns: case_id, time, contacted, recorded, told, said. Use made-up data only.","mute"),file,area,go,p(notice))]},
+Agencies(){const names=[...new Set(S.cases.map(c=>c.agency))];
+ const data=names.map(a=>{const cs=S.cases.filter(c=>c.agency===a),fl=cs.map(check);return[a,cs.length,fl.filter(f=>status(f)[0]==="bad").length,fl.filter(f=>status(f)[0]==="ok").length,Math.round(fl.reduce((t,f)=>t+risk(f),0)/cs.length)]}).sort((a,b)=>b[4]-a[4]);
+ return[panel(h2("Agency scorecard"),p("Highest average risk first. A few cases cannot rank real agencies.","mute"),table(["Agency","Cases","With possible breach","Complete","Average risk"],data))]},
+"Language lab"(){
+ const area=el("textarea",{id:"said",rows:2,value:"Pay today or we will tell your neighbours and your boss"}),out=el("div"),m=el("div");
+ function judge(){const s=area.value,pr=pThreat(s);
+  if(pr===null){out.replaceChildren(p("No known words, so the model cannot judge this.","mute"));return}
+  const influence=[...new Set(words(s).filter(w=>model.v.has(w)))].map(w=>[w,weight(w)]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,6);
+  out.replaceChildren(p((pr>0.6?"✕ Flag for review":"✓ Not flagged")+" · threat score "+Math.min(99,Math.round(pr*100))+"%",pr>0.6?"bad":"ok"),el("div",null,"Words that mattered: ",influence.map(([w,v])=>el("span",{className:"word "+(v>0?"bad":"ok"),textContent:w+(v>0?" ▲":" ▼")}))))}
+ function score(){const x=metrics();m.replaceChildren(table(["Unseen test set","Flagged","Not flagged"],[["Threats",x.tp,x.fn],["Harmless",x.fp,x.tn]]),p("Precision "+Math.round(x.precision*100)+"%, recall "+Math.round(x.recall*100)+"%, on only "+TEST.length+" hand-written sentences.","mute"),p("These scores look better than real life. The same author wrote both sets, and the training data was extended after seeing earlier mistakes.","warn"),p("Corrections learned: "+taught.length,"mute"))}
+ const teach=y=>()=>{const s=area.value.trim();if(!words(s).length)return;taught.push([s,y]);train();record("Reviewer taught the model: "+(y?"threat":"harmless"));save();judge();score()};
+ area.oninput=judge;judge();score();
+ return[panel(h2("Test a sentence"),p("English and Hindi written in English letters. The model suggests and a person decides.","mute"),area,out,el("div",{className:"form",style:"margin-top:10px"},btn("Teach as threat",teach(1)),btn("Teach as harmless",teach(0)))),panel(h2("How well does it do?"),m)]},
+"Audit log"(){const res=p("");
+ return[panel(h2("Review and change history"),p("Each entry includes a SHA-256 hash of the previous one, so editing an old entry breaks the chain. This browser copy can still be wiped. A real system would store it on a server.","mute"),
+  el("div",{className:"form"},btn("Verify chain",async()=>{const bad=await verify();res.textContent=bad?"Chain broken at entry "+bad:"Chain intact: "+S.log.length+" entries";res.className=bad?"bad":"ok"},"primary"),btn("Simulate tampering",()=>{if(S.log.length){S.log[0].action+=" (edited)";save();render()}})),res,
+  S.log.length?[...S.log].reverse().map(e=>row(e.action,new Date(e.time).toLocaleString()+" · "+e.hash.slice(0,12))):p("No entries yet. Review a flag or add evidence and it appears here.")),
+  panel(h2("Start over"),p("Clears your cases, corrections and history in this browser."),btn("Reset demo data",()=>{S={cases:seed(),reviews:{},log:[],taught:[]};taught=S.taught;train();save();cur=0;notice="";render()}))]}
+};
+
+function report(c){const f=check(c);return["CASE FILE "+c.id+" ("+c.name+", "+c.agency+")","Status: "+status(f)[1]+" | Risk "+risk(f)+"/100","","Flags:",...(f.length?f.map(x=>"- "+x.text+" ["+x.ref+"]"+(S.reviews[x.id]?" | Reviewer: "+S.reviews[x.id]:"")):["- None found by these checks"]),"","Evidence:",...DOCS.map(([k,l])=>(c.docs[k]?"[x] ":"[ ] ")+l),"","Calls:",...c.calls.map(x=>"- "+x.time+" to "+x.to+": "+x.said),"","Prototype output. Made-up data. Not legal advice."].join("\n")}
+function caseFile(c){const f=check(c),[k,t]=status(f);
+ const flags=f.map(x=>{if(S.reviews[x.id])return row(x.text,x.ref+" · Reviewer: "+S.reviews[x.id],x.sev,btn("Reopen",()=>{delete S.reviews[x.id];changed(c.id+": reopened flag, "+x.text)}));
+  const note=el("input",{placeholder:"Reviewer note",size:16,ariaLabel:"Reviewer note for "+x.text});
+  return row(x.text,x.ref,x.sev,note,btn("Mark reviewed",()=>{S.reviews[x.id]=note.value.trim()||"Seen";changed(c.id+": reviewed, "+x.text+" ("+S.reviews[x.id]+")")}))});
+ const time=el("input",{type:"time",id:"ct",value:"10:00"}),to=select(["Borrower","Guarantor","Relative","Neighbour","Employer"],null,"cto"),said=el("input",{id:"cs",placeholder:"What was said",size:30}),rec=el("input",{type:"checkbox",checked:true}),told=el("input",{type:"checkbox",checked:true}),req=el("input",{type:"checkbox"});
+ const sens=el("input",{type:"checkbox",checked:c.sensitive,onchange(){c.sensitive=sens.checked;changed(c.id+": sensitive-event marker "+(c.sensitive?"on":"off"))}});
+ const out=el("textarea",{rows:10,readOnly:true,hidden:true,ariaLabel:"Audit report"});
+ const show=btn("Audit report",()=>{out.value=report(c);out.hidden=false;copy.hidden=false});
+ const copy=btn("Copy report",()=>{navigator.clipboard.writeText(out.value).then(()=>copy.textContent="Copied").catch(()=>{out.select();copy.textContent="Press Ctrl+C"})});copy.hidden=true;
+ /* downloads only work when the page is opened directly, such as on GitHub Pages */
+ const dl=window.self===window.top&&btn("Download report",()=>{const a=el("a",{href:URL.createObjectURL(new Blob([report(c)],{type:"text/plain"})),download:c.id+"-report.txt"});a.click()});
+ return[h2(c.id+" · "+c.name),p(t+" · risk "+risk(f)+"/100 · "+c.agency+" · "+c.agent+" agent",k),el("div",{className:"form"},show,copy,dl),out,
+  h3("Flags"),...(flags.length?flags:[p("No gaps found by these checks.")]),
+  h3("Evidence"),...DOCS.map(([key,label,ref])=>row((c.docs[key]?"✓ ":"✕ ")+label,ref,c.docs[key]?"":"warn",btn(c.docs[key]?"Remove":"Add",()=>{c.docs[key]=c.docs[key]?0:1;changed(c.id+": "+(c.docs[key]?"added ":"removed ")+label)}))),
+  h3("Calls"),...c.calls.map(x=>row(x.time+" to "+x.to+": “"+x.said+"”",(x.recorded?"Recorded":"Not recorded")+" · "+(x.told?"Person told":"Person not told")+(x.requested?" · Borrower asked for this time":""))),
+  el("div",{className:"form"},field("Time",time),field("Contacted",to),field("Said",said),tick("Recorded",rec),tick("Told",told),tick("Borrower asked for this time",req),btn("Log call",()=>{if(!time.value||!said.value.trim()){said.focus();return}c.calls.push({time:time.value,to:to.value,recorded:rec.checked,told:told.checked,requested:req.checked,said:said.value.trim()});changed(c.id+": logged call at "+time.value)},"primary")),
+  h3("Borrower circumstances"),tick(" Facing bereavement, medical emergency or family event",sens)]}
+
+function render(){$("nav").replaceChildren(...Object.keys(views).map(n=>{const b=btn(n,()=>{tab=n;render()});b.setAttribute("aria-pressed",n===tab);return b}));$("view").replaceChildren(...views[tab]())}
+render();
+}else{taught=S.taught;train()}
+</script>
+</body>
+</html>
